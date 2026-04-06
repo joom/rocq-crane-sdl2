@@ -18,6 +18,25 @@ shift
 SOURCES="$@"
 
 OPT_LEVEL="${CRANE_CPP_OPTIMIZATION:-O0}"
+CPP_STD="${CRANE_CPP_STD:-}"
+
+detect_cpp_std() {
+    local compiler="$1"
+    shift
+    local extra_flags=("$@")
+    local test_src
+    test_src="$(mktemp "${TMPDIR:-/tmp}/cppstd.XXXXXX.cpp")"
+    printf 'int main() { return 0; }\n' > "$test_src"
+    for std in c++23 c++2b c++20; do
+        if "$compiler" "${extra_flags[@]}" -std="$std" -c "$test_src" -o /dev/null >/dev/null 2>&1; then
+            rm -f "$test_src"
+            printf '%s\n' "$std"
+            return 0
+        fi
+    done
+    rm -f "$test_src"
+    return 1
+}
 
 HB_LLVM="${HB_LLVM:-/opt/homebrew/opt/llvm}"
 
@@ -30,8 +49,11 @@ if [ -d "$HB_LLVM" ]; then
             SYSROOT_FLAGS=(-isysroot "$SDK")
         fi
     fi
+    if [ -z "$CPP_STD" ]; then
+        CPP_STD="$(detect_cpp_std "$CXX" "${SYSROOT_FLAGS[@]}")"
+    fi
     CXX_FLAGS=(
-        -std=c++23
+        -std="$CPP_STD"
         -"$OPT_LEVEL"
         -fbracket-depth=1024
         "${SYSROOT_FLAGS[@]}"
@@ -50,8 +72,11 @@ if [ -d "$HB_LLVM" ]; then
     )
 else
     CXX="clang++"
+    if [ -z "$CPP_STD" ]; then
+        CPP_STD="$(detect_cpp_std "$CXX")"
+    fi
     CXX_FLAGS=(
-        -std=c++23
+        -std="$CPP_STD"
         -"$OPT_LEVEL"
         -fbracket-depth=1024
         -I .

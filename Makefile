@@ -14,7 +14,7 @@ check: check-crane
 	dune build -p rocq-crane-sdl2
 
 test: check-crane
-	dune build @runtest
+	dune build @tests/decode/runtest @tests/sdl_helpers/runtest
 
 clean:
 	dune clean
