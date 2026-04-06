@@ -1,0 +1,6 @@
+(coq.theory
+ (name CraneSDL2)
+ (package rocq-crane-sdl2)
+ (synopsis "SDL2 bindings in Rocq for C++ extraction via Crane")
+ (theories Stdlib Crane ITree ExtLib Paco)
+ (flags (:standard -output-directory %{project_root})))

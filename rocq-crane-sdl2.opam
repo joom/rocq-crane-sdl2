@@ -1,0 +1,31 @@
+opam-version: "2.0"
+synopsis: "SDL2 bindings in Rocq for C++ extraction via Crane"
+description: "Rocq definitions and Crane extraction mappings for SDL2, providing window management, rendering, input handling, audio, and texture operations that extract to C++ via sdl_helpers.h."
+maintainer: ["Joomy Korkut"]
+authors: ["Joomy Korkut"]
+license: "MIT"
+homepage: "https://github.com/joom/rocq-crane-sdl2"
+bug-reports: "https://github.com/joom/rocq-crane-sdl2/issues"
+depends: [
+  "ocaml"
+  "dune" {>= "3.17"}
+  "coq" {>= "9.0.0"}
+  "rocq-runtime"
+  "rocq-crane" {= "dev"}
+]
+build: [
+  "dune" "build"
+]
+install: [
+  "dune" "install"
+]
+flags: light-uninstall
+remove: [
+  ["dune" "uninstall"]
+]
+tags: [
+  "keyword:SDL2"
+  "keyword:extraction"
+  "keyword:C++"
+  "keyword:bindings"
+]

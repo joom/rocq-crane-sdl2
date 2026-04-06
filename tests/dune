@@ -1,0 +1,39 @@
+(include_subdirs qualified)
+
+(coq.theory
+ (name CraneSDL2Tests)
+ (synopsis "Tests for rocq-crane-sdl2")
+ (modules :standard)
+ (theories Stdlib Crane ITree ExtLib Paco CraneSDL2)
+ (flags (:standard -output-directory %{project_root}/tests)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files *.v) (alias_rec all))
+ (action (progn)))
+
+; Pure decode tests (no SDL dependency)
+
+(subdir decode
+ (rule
+  (targets decode.t.exe)
+  (deps Decode.vo decode.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} decode.t.exe decode.cpp decode.t.cpp)))
+ (rule
+  (alias runtest)
+  (deps decode.t.exe)
+  (action (run ./decode.t.exe))))
+
+; SDL integration tests (requires SDL2, SDL2_image, SDL2_mixer)
+
+(subdir sdl_helpers
+ (rule
+  (targets sdl_helpers_test.t.exe)
+  (deps SDLHelpers.vo sdl_helpers_test.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-sdl.sh %{project_root} sdl_helpers_test.t.exe sdl_helpers_test.cpp sdl_helpers_test.t.cpp)))
+ (rule
+  (alias runtest)
+  (deps sdl_helpers_test.t.exe)
+  (action (run ./sdl_helpers_test.t.exe))))
