@@ -42,16 +42,38 @@ This re-exports everything from `SDLDefs.v` and registers the extraction
 mappings. You can then use the smart constructors (e.g. `sdl_create_window`,
 `sdl_fill_rect`, `sdl_poll_event`) inside ITree computations.
 
+This repository currently expects Crane to be available locally at `./crane`
+(for example via the included git submodule/worktree) for builds and tests.
+
 When compiling the extracted C++, make sure to:
 
-1. Add `src/` from this library to your include path (`-I`)
+1. Add `src/` from this library to your compiler include path (`-I`), since
+   the generated C++ includes `sdl_helpers.h`
 2. Link against SDL2, SDL2_image, and SDL2_mixer (`pkg-config --cflags --libs sdl2 SDL2_image SDL2_mixer`)
+
+You only need to `#include <sdl_helpers.h>` manually if you are writing
+additional handwritten C++ that calls the helper API directly.
 
 ## Dependencies
 
 - [Rocq](https://rocq-prover.org/) >= 9.0.0
-- [Crane](https://github.com/joom/crane) (extraction plugin)
+- [Crane](https://github.com/joom/crane) (extraction plugin), currently used
+  from the local `./crane` submodule/worktree in this repository
 - SDL2, SDL2_image, SDL2_mixer (C libraries, for compiling extracted code)
+
+## Development / Testing
+
+This repository includes a small test suite for the pure SDL decoders and the
+SDL helper integration layer.
+
+- `make check` builds the Rocq package
+- `make test` runs the test suite (`dune build @runtest`)
+
+If `crane/` is not present locally, initialize it first:
+
+```sh
+git submodule update --init
+```
 
 ## License
 
