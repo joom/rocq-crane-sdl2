@@ -225,3 +225,132 @@ inline void sdl_render_texture_rotated(sdl_renderer ren, sdl_texture tex,
   SDL_RenderCopyEx(ren, tex, nullptr, &dst,
                    (double)angle_deg, nullptr, flip);
 }
+
+// mouse position as a pair
+inline std::pair<unsigned int, unsigned int> sdl_get_mouse_position() {
+  return std::make_pair(sdl_last_mouse_x(), sdl_last_mouse_y());
+}
+
+// Template event decoder.  The generated Crane types (Key, Button, Event)
+// are not yet visible when this header is included, so the function is
+// templated to defer name resolution until instantiation.
+template<typename Key, typename Button, typename Event>
+std::shared_ptr<Event> sdl_poll_event() {
+  const unsigned int kind = sdl_poll_event_kind();
+  const unsigned int keycode = sdl_last_key_code();
+  const unsigned int button = sdl_last_mouse_button();
+  auto decode_key = [](const unsigned int code) -> std::shared_ptr<Key> {
+    switch (code) {
+    case SDLK_BACKSPACE: return Key::keybackspace();
+    case SDLK_TAB: return Key::keytab();
+    case SDLK_RETURN: return Key::keyreturn();
+    case SDLK_ESCAPE: return Key::keyescape();
+    case SDLK_SPACE: return Key::keyspace();
+    case SDLK_INSERT: return Key::keyinsert();
+    case SDLK_DELETE: return Key::keydelete();
+    case SDLK_HOME: return Key::keyhome();
+    case SDLK_END: return Key::keyend();
+    case SDLK_PAGEUP: return Key::keypageup();
+    case SDLK_PAGEDOWN: return Key::keypagedown();
+    case SDLK_LSHIFT:
+    case SDLK_RSHIFT: return Key::keyshift();
+    case SDLK_LCTRL:
+    case SDLK_RCTRL: return Key::keyctrl();
+    case SDLK_LALT:
+    case SDLK_RALT: return Key::keyalt();
+    case SDLK_LGUI:
+    case SDLK_RGUI: return Key::keygui();
+    case SDLK_COMMA: return Key::keycomma();
+    case SDLK_PERIOD: return Key::keyperiod();
+    case SDLK_SLASH: return Key::keyslash();
+    case SDLK_SEMICOLON: return Key::keysemicolon();
+    case SDLK_QUOTE: return Key::keyquote();
+    case SDLK_LEFTBRACKET: return Key::keyleftbracket();
+    case SDLK_RIGHTBRACKET: return Key::keyrightbracket();
+    case SDLK_BACKSLASH: return Key::keybackslash();
+    case SDLK_MINUS: return Key::keyminus();
+    case SDLK_EQUALS: return Key::keyequals();
+    case SDLK_BACKQUOTE: return Key::keybackquote();
+    case SDLK_CAPSLOCK: return Key::keycapslock();
+    case SDLK_NUMLOCKCLEAR: return Key::keynumlock();
+    case SDLK_SCROLLLOCK: return Key::keyscrolllock();
+    case SDLK_PRINTSCREEN: return Key::keyprintscreen();
+    case SDLK_PAUSE: return Key::keypause();
+    case SDLK_MENU: return Key::keymenu();
+    case SDLK_F1: return Key::keyf1();
+    case SDLK_F2: return Key::keyf2();
+    case SDLK_F3: return Key::keyf3();
+    case SDLK_F4: return Key::keyf4();
+    case SDLK_F5: return Key::keyf5();
+    case SDLK_F6: return Key::keyf6();
+    case SDLK_F7: return Key::keyf7();
+    case SDLK_F8: return Key::keyf8();
+    case SDLK_F9: return Key::keyf9();
+    case SDLK_F10: return Key::keyf10();
+    case SDLK_F11: return Key::keyf11();
+    case SDLK_F12: return Key::keyf12();
+    case SDLK_0: return Key::keydigit0();
+    case SDLK_1: return Key::keydigit1();
+    case SDLK_2: return Key::keydigit2();
+    case SDLK_3: return Key::keydigit3();
+    case SDLK_4: return Key::keydigit4();
+    case SDLK_5: return Key::keydigit5();
+    case SDLK_6: return Key::keydigit6();
+    case SDLK_7: return Key::keydigit7();
+    case SDLK_8: return Key::keydigit8();
+    case SDLK_9: return Key::keydigit9();
+    case SDLK_a: return Key::keya();
+    case SDLK_b: return Key::keyb();
+    case SDLK_c: return Key::keyc();
+    case SDLK_d: return Key::keyd();
+    case SDLK_e: return Key::keye();
+    case SDLK_f: return Key::keyf();
+    case SDLK_g: return Key::keyg();
+    case SDLK_h: return Key::keyh();
+    case SDLK_i: return Key::keyi();
+    case SDLK_j: return Key::keyj();
+    case SDLK_k: return Key::keyk();
+    case SDLK_l: return Key::keyl();
+    case SDLK_m: return Key::keym();
+    case SDLK_n: return Key::keyn();
+    case SDLK_o: return Key::keyo();
+    case SDLK_p: return Key::keyp();
+    case SDLK_q: return Key::keyq();
+    case SDLK_r: return Key::keyr();
+    case SDLK_s: return Key::keys();
+    case SDLK_t: return Key::keyt();
+    case SDLK_u: return Key::keyu();
+    case SDLK_v: return Key::keyv();
+    case SDLK_w: return Key::keyw();
+    case SDLK_x: return Key::keyx();
+    case SDLK_y: return Key::keyy();
+    case SDLK_z: return Key::keyz();
+    case SDLK_UP: return Key::keyup();
+    case SDLK_DOWN: return Key::keydown();
+    case SDLK_LEFT: return Key::keyleft();
+    case SDLK_RIGHT: return Key::keyright();
+    default: return Key::keyother(code);
+    }
+  };
+  auto decode_button = [](const unsigned int code) -> std::shared_ptr<Button> {
+    switch (code) {
+    case SDL_BUTTON_LEFT: return Button::mouseleft();
+    case SDL_BUTTON_MIDDLE: return Button::mousemiddle();
+    case SDL_BUTTON_RIGHT: return Button::mouseright();
+    case SDL_BUTTON_X1: return Button::mousex1();
+    case SDL_BUTTON_X2: return Button::mousex2();
+    default: return Button::mouseother(code);
+    }
+  };
+  auto pos = std::make_pair(sdl_last_mouse_x(), sdl_last_mouse_y());
+  switch (kind) {
+  case 0: return Event::eventnone();
+  case 1: return Event::eventquit();
+  case 2: return Event::eventkeydown(decode_key(keycode));
+  case 3: return Event::eventkeyup(decode_key(keycode));
+  case 4: return Event::eventmousemotion(pos);
+  case 5: return Event::eventmousebuttondown(decode_button(button), pos);
+  case 6: return Event::eventmousebuttonup(decode_button(button), pos);
+  default: return Event::eventnone();
+  }
+}

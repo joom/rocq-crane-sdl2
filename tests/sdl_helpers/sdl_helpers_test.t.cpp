@@ -344,6 +344,126 @@ void test_c_repeated_init() {
   std::cout << "PASSED" << std::endl;
 }
 
+void test_c_poll_event_template_keydown() {
+  std::cout << "  C: sdl_poll_event<> key-down decoding ... ";
+
+  sdl_window win = sdl_create_window("c-tpl-key", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+  drain_events();
+
+  SDL_Event ev{};
+  ev.type = SDL_KEYDOWN;
+  ev.key.keysym.sym = SDLK_ESCAPE;
+  push_event(ev);
+
+  auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  ASSERT(result != nullptr);
+  ASSERT(std::holds_alternative<Sdl_event::EventKeyDown>(result->v()));
+  auto &kd = std::get<Sdl_event::EventKeyDown>(result->v());
+  ASSERT(kd.d_a0 != nullptr);
+  ASSERT(std::holds_alternative<Sdl_key::KeyEscape>(kd.d_a0->v()));
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
+void test_c_poll_event_template_keyup() {
+  std::cout << "  C: sdl_poll_event<> key-up decoding ... ";
+
+  sdl_window win = sdl_create_window("c-tpl-keyup", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+  drain_events();
+
+  SDL_Event ev{};
+  ev.type = SDL_KEYUP;
+  ev.key.keysym.sym = SDLK_z;
+  push_event(ev);
+
+  auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  ASSERT(result != nullptr);
+  ASSERT(std::holds_alternative<Sdl_event::EventKeyUp>(result->v()));
+  auto &ku = std::get<Sdl_event::EventKeyUp>(result->v());
+  ASSERT(ku.d_a0 != nullptr);
+  ASSERT(std::holds_alternative<Sdl_key::KeyZ>(ku.d_a0->v()));
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
+void test_c_poll_event_template_mouse_button() {
+  std::cout << "  C: sdl_poll_event<> mouse-button decoding ... ";
+
+  sdl_window win = sdl_create_window("c-tpl-mbtn", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+  drain_events();
+
+  SDL_Event ev{};
+  ev.type = SDL_MOUSEBUTTONDOWN;
+  ev.button.button = SDL_BUTTON_MIDDLE;
+  ev.button.x = 42;
+  ev.button.y = 99;
+  push_event(ev);
+
+  auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  ASSERT(result != nullptr);
+  ASSERT(std::holds_alternative<Sdl_event::EventMouseButtonDown>(result->v()));
+  auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(result->v());
+  ASSERT(mbd.d_a0 != nullptr);
+  ASSERT(std::holds_alternative<Sdl_mouse_button::MouseMiddle>(mbd.d_a0->v()));
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
+void test_c_poll_event_template_quit() {
+  std::cout << "  C: sdl_poll_event<> quit decoding ... ";
+
+  sdl_window win = sdl_create_window("c-tpl-quit", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+  drain_events();
+
+  SDL_Event ev{};
+  ev.type = SDL_QUIT;
+  push_event(ev);
+
+  auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  ASSERT(result != nullptr);
+  ASSERT(std::holds_alternative<Sdl_event::EventQuit>(result->v()));
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
+void test_c_poll_event_template_none() {
+  std::cout << "  C: sdl_poll_event<> no event = EventNone ... ";
+
+  sdl_window win = sdl_create_window("c-tpl-none", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+  drain_events();
+
+  auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  ASSERT(result != nullptr);
+  ASSERT(std::holds_alternative<Sdl_event::EventNone>(result->v()));
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
+void test_c_get_mouse_position() {
+  std::cout << "  C: sdl_get_mouse_position() ... ";
+
+  sdl_window win = sdl_create_window("c-mpos", 100, 100);
+  sdl_renderer ren = sdl_create_renderer(win);
+
+  auto pos = sdl_get_mouse_position();
+  // Just verify the call returns a valid pair (values can be anything)
+  (void)pos.first;
+  (void)pos.second;
+
+  sdl_destroy(ren, win);
+  std::cout << "PASSED" << std::endl;
+}
+
 // ============================================================================
 //                                  MAIN
 // ============================================================================
@@ -373,6 +493,16 @@ int main() {
   test_c_sound_empty();
   test_c_sound_fixture();
   test_c_repeated_init();
+
+  std::cout << "\nTesting sdl_poll_event<> template and sdl_get_mouse_position():"
+            << std::endl;
+
+  test_c_poll_event_template_keydown();
+  test_c_poll_event_template_keyup();
+  test_c_poll_event_template_mouse_button();
+  test_c_poll_event_template_quit();
+  test_c_poll_event_template_none();
+  test_c_get_mouse_position();
 
   if (testStatus == 0) {
     std::cout << "\nAll SDL helper tests passed!" << std::endl;
