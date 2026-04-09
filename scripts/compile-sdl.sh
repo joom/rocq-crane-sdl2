@@ -25,17 +25,19 @@ detect_cpp_std() {
     local compiler="$1"
     shift
     local extra_flags=("$@")
+    local test_dir
     local test_src
-    test_src="$(mktemp "${TMPDIR:-/tmp}/cppstd.XXXXXX.cpp")"
+    test_dir="$(mktemp -d "${TMPDIR:-/tmp}/cppstd.XXXXXX")"
+    test_src="$test_dir/main.cpp"
     printf 'int main() { return 0; }\n' > "$test_src"
     for std in c++23 c++2b c++20; do
         if "$compiler" "${extra_flags[@]}" -std="$std" -c "$test_src" -o /dev/null >/dev/null 2>&1; then
-            rm -f "$test_src"
+            rm -rf "$test_dir"
             printf '%s\n' "$std"
             return 0
         fi
     done
-    rm -f "$test_src"
+    rm -rf "$test_dir"
     return 1
 }
 
