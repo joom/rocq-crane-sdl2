@@ -268,20 +268,20 @@ Definition decode_sdl_event (kind keycode button x y : nat) : sdl_event :=
 Inductive sdlE : Type -> Type :=
 | CreateWindow : PrimString.string -> nat -> nat -> sdlE sdl_window
 | CreateRenderer : sdl_window -> sdlE sdl_renderer
-| Destroy : sdl_renderer -> sdl_window -> sdlE void
-| SetDrawColor : sdl_renderer -> nat -> nat -> nat -> sdlE void
-| Clear : sdl_renderer -> sdlE void
-| Present : sdl_renderer -> sdlE void
-| FillRect : sdl_renderer -> nat -> nat -> nat -> nat -> sdlE void
-| DrawPoint : sdl_renderer -> nat -> nat -> sdlE void
+| Destroy : sdl_renderer -> sdl_window -> sdlE unit
+| SetDrawColor : sdl_renderer -> nat -> nat -> nat -> sdlE unit
+| Clear : sdl_renderer -> sdlE unit
+| Present : sdl_renderer -> sdlE unit
+| FillRect : sdl_renderer -> nat -> nat -> nat -> nat -> sdlE unit
+| DrawPoint : sdl_renderer -> nat -> nat -> sdlE unit
 | PollEvent : sdlE sdl_event
 | GetMousePosition : sdlE (nat * nat)
 | GetTicks : sdlE nat
-| Delay : nat -> sdlE void
+| Delay : nat -> sdlE unit
 | LoadTexture : sdl_renderer -> PrimString.string -> sdlE sdl_texture
-| PlaySound : PrimString.string -> sdlE void
+| PlaySound : PrimString.string -> sdlE unit
 | RenderTextureRotated : sdl_renderer -> sdl_texture ->
-    nat -> nat -> nat -> nat -> nat -> bool -> sdlE void.
+    nat -> nat -> nat -> nat -> nat -> bool -> sdlE unit.
 
 (** Skip extraction for the abstract SDL effect functor itself. *)
 Crane Extract Skip sdlE.
@@ -298,32 +298,32 @@ Definition sdl_create_renderer {E} `{sdlE -< E}
 
 (** Destroy the renderer and window, then quit SDL. *)
 Definition sdl_destroy {E} `{sdlE -< E}
-    (ren : sdl_renderer) (win : sdl_window) : itree E void :=
+    (ren : sdl_renderer) (win : sdl_window) : itree E unit :=
   embed (Destroy ren win).
 
 (** Set the current draw color (RGB, alpha is always 255). *)
 Definition sdl_set_draw_color {E} `{sdlE -< E}
-    (ren : sdl_renderer) (r g b : nat) : itree E void :=
+    (ren : sdl_renderer) (r g b : nat) : itree E unit :=
   embed (SetDrawColor ren r g b).
 
 (** Clear the renderer with the current draw color. *)
 Definition sdl_clear {E} `{sdlE -< E}
-    (ren : sdl_renderer) : itree E void :=
+    (ren : sdl_renderer) : itree E unit :=
   embed (Clear ren).
 
 (** Present the renderer (flip the back-buffer to screen). *)
 Definition sdl_present {E} `{sdlE -< E}
-    (ren : sdl_renderer) : itree E void :=
+    (ren : sdl_renderer) : itree E unit :=
   embed (Present ren).
 
 (** Fill a rectangle at [(x, y)] with dimensions [(w, h)]. *)
 Definition sdl_fill_rect {E} `{sdlE -< E}
-    (ren : sdl_renderer) (x y w h : nat) : itree E void :=
+    (ren : sdl_renderer) (x y w h : nat) : itree E unit :=
   embed (FillRect ren x y w h).
 
 (** Draw a single pixel at [(x, y)]. *)
 Definition sdl_draw_point {E} `{sdlE -< E}
-    (ren : sdl_renderer) (x y : nat) : itree E void :=
+    (ren : sdl_renderer) (x y : nat) : itree E unit :=
   embed (DrawPoint ren x y).
 
 (** Poll the next SDL event. *)
@@ -339,7 +339,7 @@ Definition sdl_get_ticks {E} `{sdlE -< E} : itree E nat :=
   embed GetTicks.
 
 (** Pause execution for the given number of milliseconds. *)
-Definition sdl_delay {E} `{sdlE -< E} (ms : nat) : itree E void :=
+Definition sdl_delay {E} `{sdlE -< E} (ms : nat) : itree E unit :=
   embed (Delay ms).
 
 (** Load an image file (PNG, SVG, etc.) as a texture via SDL_image. *)
@@ -349,12 +349,12 @@ Definition sdl_load_texture {E} `{sdlE -< E}
 
 (** Play an audio file asynchronously. *)
 Definition sdl_play_sound {E} `{sdlE -< E}
-    (path : PrimString.string) : itree E void :=
+    (path : PrimString.string) : itree E unit :=
   embed (PlaySound path).
 
 (** Render a texture centered at [(cx, cy)] with size [(w, h)],
     rotated by [angle] degrees clockwise and optionally mirrored on the y axis. *)
 Definition sdl_render_texture_rotated {E} `{sdlE -< E}
     (ren : sdl_renderer) (tex : sdl_texture)
-    (cx cy w h angle : nat) (flip_h : bool) : itree E void :=
+    (cx cy w h angle : nat) (flip_h : bool) : itree E unit :=
   embed (RenderTextureRotated ren tex cx cy w h angle flip_h).
