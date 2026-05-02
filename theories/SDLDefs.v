@@ -264,6 +264,25 @@ Definition decode_sdl_event (kind keycode button x y : nat) : sdl_event :=
   | _ => EventNone
   end.
 
+(** Event-retention policy used by [sdl_drain_events].
+
+    The representation is a natural number so extraction can pass the policy
+    directly to the native SDL helper without coupling that helper to generated
+    Rocq constructor names. *)
+Definition sdl_event_filter : Type := nat.
+
+(** Discard every pending event while draining the SDL queue. *)
+Definition sdl_keep_none : sdl_event_filter := 0.
+
+(** Keep only native window-close events while draining the SDL queue. *)
+Definition sdl_keep_quit : sdl_event_filter := 1.
+
+(** Keep native window-close and Escape key-down events while draining. *)
+Definition sdl_keep_quit_and_escape : sdl_event_filter := 2.
+
+(** Keep every pending event while draining the SDL queue. *)
+Definition sdl_keep_all : sdl_event_filter := 3.
+
 (** SDL operations used by the extracted game loop. *)
 Inductive sdlE : Type -> Type :=
 | CreateWindow : PrimString.string -> nat -> nat -> sdlE sdl_window
@@ -278,6 +297,7 @@ Inductive sdlE : Type -> Type :=
 | GetMousePosition : sdlE (nat * nat)
 | GetTicks : sdlE nat
 | Delay : nat -> sdlE unit
+| DrainEvents : sdl_event_filter -> sdlE (list sdl_event)
 | LoadTexture : sdl_renderer -> PrimString.string -> sdlE sdl_texture
 | PlaySound : PrimString.string -> sdlE unit
 | RenderTextureRotated : sdl_renderer -> sdl_texture ->
@@ -341,6 +361,12 @@ Definition sdl_get_ticks {E} `{sdlE -< E} : itree E nat :=
 (** Pause execution for the given number of milliseconds. *)
 Definition sdl_delay {E} `{sdlE -< E} (ms : nat) : itree E unit :=
   embed (Delay ms).
+
+(** Drain all currently pending SDL events, returning only those selected by
+    [filter]. Events not selected by [filter] are discarded. *)
+Definition sdl_drain_events {E} `{sdlE -< E}
+    (filter : sdl_event_filter) : itree E (list sdl_event) :=
+  embed (DrainEvents filter).
 
 (** Load an image file (PNG, SVG, etc.) as a texture via SDL_image. *)
 Definition sdl_load_texture {E} `{sdlE -< E}

@@ -30,6 +30,7 @@ Crane Extract Inductive sdlE => ""
     "sdl_get_mouse_position()"
     "sdl_get_ticks()"
     "sdl_delay(%a0)"
+    "sdl_drain_events<Sdl_key, Sdl_mouse_button, Sdl_event, List>(%a0)"
     "sdl_load_texture(%a0, %a1)"
     "sdl_play_sound(%a0)"
     "sdl_render_texture_rotated(%a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)" ]
@@ -63,6 +64,9 @@ Crane Extract Inlined Constant sdl_get_ticks =>
   "sdl_get_ticks()" From "sdl_helpers.h".
 Crane Extract Inlined Constant sdl_delay =>
   "sdl_delay(%a0)" From "sdl_helpers.h".
+Crane Extract Inlined Constant sdl_drain_events =>
+  "sdl_drain_events<Sdl_key, Sdl_mouse_button, Sdl_event, List>(%a0)"
+  From "sdl_helpers.h".
 Crane Extract Inlined Constant sdl_load_texture =>
   "sdl_load_texture(%a0, %a1)" From "sdl_helpers.h".
 Crane Extract Inlined Constant sdl_play_sound =>
