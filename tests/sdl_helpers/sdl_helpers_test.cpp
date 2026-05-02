@@ -1,6 +1,5 @@
 #include <sdl_helpers_test.h>
 
-#include <memory>
 #include <sdl_helpers.h>
 #include <string>
 #include <type_traits>
@@ -17,8 +16,7 @@ unsigned int SDLHelpers::test_all() {
   sdl_set_draw_color(ren, 0u, 255u, 0u);
   sdl_draw_point(ren, 100u, 100u);
   sdl_present(ren);
-  std::shared_ptr<Sdl_event> _x6 =
-      sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  auto _x6 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
   std::pair<unsigned int, unsigned int> _x7 = sdl_get_mouse_position();
   unsigned int t1 = sdl_get_ticks();
   sdl_delay(10u);
@@ -129,12 +127,9 @@ unsigned int SDLHelpers::test_get_mouse_position_now() {
 unsigned int SDLHelpers::test_events() {
   sdl_window win = sdl_create_window("event-test"s, 100u, 100u);
   sdl_renderer ren = sdl_create_renderer(win);
-  std::shared_ptr<Sdl_event> _x =
-      sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  std::shared_ptr<Sdl_event> _x0 =
-      sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  std::shared_ptr<Sdl_event> _x1 =
-      sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  auto _x = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  auto _x0 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
+  auto _x1 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
   std::pair<unsigned int, unsigned int> pos = sdl_get_mouse_position();
   sdl_destroy(ren, win);
   return (pos.first + pos.second);

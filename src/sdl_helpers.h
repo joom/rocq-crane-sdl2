@@ -235,11 +235,11 @@ inline std::pair<unsigned int, unsigned int> sdl_get_mouse_position() {
 // are not yet visible when this header is included, so the function is
 // templated to defer name resolution until instantiation.
 template<typename Key, typename Button, typename Event>
-std::shared_ptr<Event> sdl_poll_event() {
+auto sdl_poll_event() {
   const unsigned int kind = sdl_poll_event_kind();
   const unsigned int keycode = sdl_last_key_code();
   const unsigned int button = sdl_last_mouse_button();
-  auto decode_key = [](const unsigned int code) -> std::shared_ptr<Key> {
+  auto decode_key = [](const unsigned int code) {
     switch (code) {
     case SDLK_BACKSPACE: return Key::keybackspace();
     case SDLK_TAB: return Key::keytab();
@@ -332,7 +332,7 @@ std::shared_ptr<Event> sdl_poll_event() {
     default: return Key::keyother(code);
     }
   };
-  auto decode_button = [](const unsigned int code) -> std::shared_ptr<Button> {
+  auto decode_button = [](const unsigned int code) {
     switch (code) {
     case SDL_BUTTON_LEFT: return Button::mouseleft();
     case SDL_BUTTON_MIDDLE: return Button::mousemiddle();
