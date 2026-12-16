@@ -178,6 +178,55 @@ void test_c_drawing() {
   std::cout << "PASSED" << std::endl;
 }
 
+// Fills are submitted in batches; what is drawn must be as if each were
+// submitted where it is written.
+void test_c_fill_batching() {
+  std::cout << "  C: batched fills keep drawing order ... ";
+
+  SDL_Surface *surface =
+      SDL_CreateRGBSurfaceWithFormat(0, 8, 8, 32, SDL_PIXELFORMAT_ARGB8888);
+  sdl_renderer ren = SDL_CreateSoftwareRenderer(surface);
+  ASSERT(ren != nullptr);
+  auto pixel = [&](int x, int y) {
+    auto *row = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
+    return reinterpret_cast<Uint32 *>(row)[x] & 0xffffffu;
+  };
+
+  sdl_set_draw_color(ren, 0, 0, 0);
+  sdl_clear(ren);
+  sdl_set_draw_color(ren, 255, 0, 0);
+  sdl_fill_rect(ren, 0, 0, 4, 4);
+  sdl_set_draw_color(ren, 255, 0, 0); // the same colour again
+  sdl_fill_rect(ren, 4, 0, 4, 4);
+  sdl_set_draw_color(ren, 0, 255, 0); // drawn over the first
+  sdl_fill_rect(ren, 2, 0, 2, 4);
+  sdl_draw_point(ren, 5, 0);          // over the second
+  sdl_set_draw_color(ren, 0, 0, 255); // over the point
+  sdl_fill_rect(ren, 5, 0, 1, 1);
+  sdl_present(ren);
+
+  ASSERT(pixel(0, 0) == 0xff0000u);
+  ASSERT(pixel(2, 0) == 0x00ff00u);
+  ASSERT(pixel(4, 0) == 0xff0000u);
+  ASSERT(pixel(5, 0) == 0x0000ffu);
+  ASSERT(pixel(0, 5) == 0x000000u);
+
+  // A clear covers the fills before it.
+  sdl_fill_rect(ren, 0, 0, 8, 8);
+  sdl_set_draw_color(ren, 1, 2, 3);
+  sdl_fill_rect(ren, 0, 0, 8, 8);
+  sdl_clear(ren);
+  sdl_fill_rect(ren, 7, 7, 1, 1);
+  sdl_flush();
+  SDL_RenderFlush(ren);
+  ASSERT(pixel(0, 0) == 0x010203u);
+
+  sdl_detail::batch().forget(ren);
+  SDL_DestroyRenderer(ren);
+  SDL_FreeSurface(surface);
+  std::cout << "PASSED" << std::endl;
+}
+
 void test_c_event_polling() {
   std::cout << "  C: event polling and cached state ... ";
 
@@ -477,6 +526,7 @@ int main() {
 
   test_c_window_lifecycle();
   test_c_drawing();
+  test_c_fill_batching();
   test_c_event_polling();
   test_c_mouse_position();
   test_c_timing();

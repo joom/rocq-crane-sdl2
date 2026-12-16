@@ -55,7 +55,7 @@ uint64_t SDLHelpers::test_play_sound_empty() {
   sdl_window win =
       sdl_create_window(std::string("snd-test"), UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_play_sound(std::string(""));
+  sdl_play_sound(std::string_view(""));
   sdl_destroy(ren, win);
   return 0;
 }
@@ -76,7 +76,7 @@ uint64_t SDLHelpers::test_play_sound_fixture() {
   sdl_window win = sdl_create_window(std::string("snd-fixture-test"),
                                      UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_play_sound(fixture_sound);
+  sdl_play_sound(std::string_view{fixture_sound});
   sdl_delay(UINT64_C(10));
   sdl_destroy(ren, win);
   return 0;

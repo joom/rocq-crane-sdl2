@@ -54,6 +54,10 @@ When compiling the extracted C++, make sure to:
 You only need to `#include <sdl_helpers.h>` manually if you are writing
 additional handwritten C++ that calls the helper API directly.
 
+`sdl_fill_rect` holds back rectangles of one colour and submits them together.
+The other helpers submit them when they need to, but handwritten C++ that calls
+SDL on the renderer directly must call `sdl_flush()` first.
+
 ## Dependencies
 
 - [Rocq](https://rocq-prover.org/) 9.3

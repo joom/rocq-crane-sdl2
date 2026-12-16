@@ -13,9 +13,21 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
-(** An SDL handle: a raw pointer, named by a typedef in [sdl_helpers.h]. *)
+(** An SDL handle: a raw pointer, named by a typedef in [sdl_helpers.h].
+    Copies name one object, which SDL owns until [sdl_destroy]; it is passed
+    in a register. *)
 Local Definition sdl_handle {T : Type} (cpp : PrimString.string) : TypeMapping T :=
-  value_type ["sdl_helpers.h"] (Name cpp) BitCopy.
+  {| type_headers := ["sdl_helpers.h"];
+     type_cpp := Name cpp;
+     type_components := [];
+     type_copy := BitCopy;
+     type_access := MutableHandle HandleByValue;
+     type_views := NoViews T;
+     type_interface := AbstractInterface;
+     type_model := Identity;
+     type_lifetime := ExternallyOwned;
+     type_release := OrdinaryRelease;
+     type_numerals := None |}.
 
 (** The opaque SDL window handle is the helper typedef. *)
 #[export] Instance sdl_window_mapping : TypeMapping sdl_window := sdl_handle "sdl_window".
@@ -66,8 +78,10 @@ Local Definition event_types : list TypeExpr :=
   sdl_call "sdl_drain_events" (event_types ++ [ResultType])%list ["filter"].
 #[export] Instance sdl_load_texture_mapping : OperationMapping (Ref (@sdl_load_texture)) :=
   sdl_call "sdl_load_texture" [] ["ren"; "path"].
+(** The path is only read, so it is taken as a [std::string_view]: a sound
+    played again allocates nothing. *)
 #[export] Instance sdl_play_sound_mapping : OperationMapping (Ref (@sdl_play_sound)) :=
-  sdl_call "sdl_play_sound" [] ["path"].
+  effect ["sdl_helpers.h"] ["path"] (Call "sdl_play_sound" [] [Arg "path"]).
 #[export] Instance sdl_render_texture_rotated_mapping :
   OperationMapping (Ref (@sdl_render_texture_rotated)) :=
   sdl_call "sdl_render_texture_rotated" []

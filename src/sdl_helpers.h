@@ -3,7 +3,10 @@
 #include <SDL_image.h>
 #include <SDL_mixer.h>
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -19,8 +22,18 @@ inline bool &sdl_audio_ready() {
   return ready;
 }
 
-inline std::unordered_map<std::string, Mix_Chunk*> &sdl_sound_cache() {
-  static std::unordered_map<std::string, Mix_Chunk*> cache;
+// Looked up by std::string_view, so a cached sound allocates no key.
+struct sdl_path_hash {
+  using is_transparent = void;
+  std::size_t operator()(std::string_view path) const noexcept {
+    return std::hash<std::string_view>{}(path);
+  }
+};
+using sdl_sound_map =
+    std::unordered_map<std::string, Mix_Chunk*, sdl_path_hash, std::equal_to<>>;
+
+inline sdl_sound_map &sdl_sound_cache() {
+  static sdl_sound_map cache;
   return cache;
 }
 
@@ -45,6 +58,49 @@ inline void sdl_shutdown_audio() {
 }
 }
 
+// Rectangles filled in one colour are held back and submitted together by one
+// SDL_RenderFillRects, which is much cheaper than a call for each.  Every
+// helper below that draws, changes the colour or presents submits them first,
+// so what is drawn is the same.  Code that calls SDL on the renderer directly
+// must call sdl_flush before it does.
+namespace sdl_detail {
+struct fill_batch {
+  SDL_Renderer *renderer = nullptr;
+  std::optional<SDL_Color> color; // the colour last set through the helpers
+  std::vector<SDL_Rect> rects;    // pending, all in the current colour
+
+  void flush() {
+    if (rects.empty()) return;
+    SDL_RenderFillRects(renderer, rects.data(), (int)rects.size());
+    rects.clear();
+  }
+
+  // Make r the renderer the batch is for.
+  void target(SDL_Renderer *r) {
+    if (renderer == r) return;
+    flush();
+    renderer = r;
+    color.reset();
+  }
+
+  // Forget r, which is about to be destroyed.
+  void forget(SDL_Renderer *r) {
+    if (renderer != r) return;
+    rects.clear();
+    renderer = nullptr;
+    color.reset();
+  }
+};
+
+inline fill_batch &batch() {
+  static fill_batch b;
+  return b;
+}
+} // namespace sdl_detail
+
+// Submit the pending rectangles to SDL.
+inline void sdl_flush() { sdl_detail::batch().flush(); }
+
 // SDL init / teardown
 inline sdl_window sdl_create_window(const std::string &title,
                                     unsigned int w, unsigned int h) {
@@ -62,6 +118,7 @@ inline sdl_renderer sdl_create_renderer(sdl_window win) {
 
 inline void sdl_destroy(sdl_renderer ren, sdl_window win) {
   sdl_shutdown_audio();
+  sdl_detail::batch().forget(ren);
   SDL_DestroyRenderer(ren);
   SDL_DestroyWindow(win);
   SDL_Quit();
@@ -71,26 +128,39 @@ inline void sdl_destroy(sdl_renderer ren, sdl_window win) {
 inline void sdl_set_draw_color(sdl_renderer r,
                                unsigned int red, unsigned int green,
                                unsigned int blue) {
-  SDL_SetRenderDrawColor(r, (uint8_t)red, (uint8_t)green, (uint8_t)blue, 255);
+  const SDL_Color c = {(uint8_t)red, (uint8_t)green, (uint8_t)blue, 255};
+  auto &batch = sdl_detail::batch();
+  batch.target(r);
+  // The pending rectangles are in this colour already: keep adding to them.
+  if (!batch.rects.empty() && batch.color && batch.color->r == c.r &&
+      batch.color->g == c.g && batch.color->b == c.b)
+    return;
+  batch.flush();
+  batch.color = c;
+  SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a);
 }
 
 inline void sdl_clear(sdl_renderer r) {
+  sdl_flush();
   SDL_RenderClear(r);
 }
 
 inline void sdl_present(sdl_renderer r) {
+  sdl_flush();
   SDL_RenderPresent(r);
 }
 
 inline void sdl_fill_rect(sdl_renderer r,
                           unsigned int x, unsigned int y,
                           unsigned int w, unsigned int h) {
-  SDL_Rect rect = {(int)x, (int)y, (int)w, (int)h};
-  SDL_RenderFillRect(r, &rect);
+  auto &batch = sdl_detail::batch();
+  batch.target(r);
+  batch.rects.push_back({(int)x, (int)y, (int)w, (int)h});
 }
 
 inline void sdl_draw_point(sdl_renderer r,
                            unsigned int x, unsigned int y) {
+  sdl_flush();
   SDL_RenderDrawPoint(r, (int)x, (int)y);
 }
 
@@ -201,7 +271,7 @@ inline sdl_texture sdl_load_texture(sdl_renderer ren,
   return tex;
 }
 
-inline void sdl_play_sound(const std::string &path) {
+inline void sdl_play_sound(std::string_view path) {
   if (path.empty()) return;
   sdl_init_audio();
   if (!sdl_audio_ready()) return;
@@ -211,8 +281,9 @@ inline void sdl_play_sound(const std::string &path) {
   if (it != cache.end()) {
     chunk = it->second;
   } else {
-    chunk = Mix_LoadWAV(path.c_str());
-    cache.emplace(path, chunk);
+    std::string key{path};
+    chunk = Mix_LoadWAV(key.c_str());
+    cache.emplace(std::move(key), chunk);
   }
   if (chunk != nullptr) Mix_PlayChannel(-1, chunk, 0);
 }
@@ -222,6 +293,7 @@ inline void sdl_render_texture_rotated(sdl_renderer ren, sdl_texture tex,
                                        unsigned int w, unsigned int h,
                                        unsigned int angle_deg,
                                        bool flip_h) {
+  sdl_flush();
   SDL_Rect dst = {(int)(cx - w / 2), (int)(cy - h / 2), (int)w, (int)h};
   SDL_RendererFlip flip = flip_h ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
   SDL_RenderCopyEx(ren, tex, nullptr, &dst,
@@ -230,7 +302,8 @@ inline void sdl_render_texture_rotated(sdl_renderer ren, sdl_texture tex,
 
 // mouse position as a pair
 inline std::pair<unsigned int, unsigned int> sdl_get_mouse_position() {
-  return std::make_pair(sdl_last_mouse_x(), sdl_last_mouse_y());
+  const unsigned int x = sdl_last_mouse_x(); // stores both coordinates
+  return std::make_pair(x, sdl_last_mouse_y_ref());
 }
 
 // Template event decoder.  The generated Crane types (Key, Button, Event)
@@ -357,9 +430,12 @@ auto sdl_decode_event(unsigned int kind, unsigned int keycode,
 
 template<typename Key, typename Button, typename Event>
 auto sdl_poll_event() {
+  // A mouse event has stored its own position, and no other event has one, so
+  // the mouse is not queried.  The kind is read first: it stores the rest.
+  const unsigned int kind = sdl_poll_event_kind();
   return sdl_decode_event<Key, Button, Event>(
-      sdl_poll_event_kind(), sdl_last_key_code(), sdl_last_mouse_button(),
-      sdl_last_mouse_x(), sdl_last_mouse_y());
+      kind, sdl_last_key_code(), sdl_last_mouse_button(),
+      sdl_last_mouse_x_ref(), sdl_last_mouse_y_ref());
 }
 
 inline bool sdl_drain_filter_keeps(unsigned int filter, const SDL_Event &ev) {
@@ -392,8 +468,8 @@ auto sdl_drain_events(unsigned int filter) {
     unsigned int kind = 0;
     unsigned int keycode = 0;
     unsigned int button = 0;
-    unsigned int x = sdl_last_mouse_x();
-    unsigned int y = sdl_last_mouse_y();
+    unsigned int x = 0; // only a mouse event has a position
+    unsigned int y = 0;
     switch (ev.type) {
     case SDL_QUIT:
       kind = 1;
