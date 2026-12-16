@@ -21,6 +21,8 @@ jobs:
     env:
       SDL_VIDEODRIVER: dummy
       SDL_AUDIODRIVER: dummy
+      # The runner has no GPU, so an accelerated renderer cannot be created.
+      SDL_RENDER_DRIVER: software
 
     steps:
       - name: Checkout code
