@@ -5,7 +5,7 @@
     be tested against expected values. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatIntStd.
+From Crane Require Import Mapping.Std Mapping.NatInt.
 From CraneSDL2 Require Import SDLDefs.
 
 Module Decode.

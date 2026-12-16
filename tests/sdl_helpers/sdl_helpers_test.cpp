@@ -1,136 +1,113 @@
-#include <sdl_helpers_test.h>
+#include "sdl_helpers_test.h"
 
-#include <sdl_helpers.h>
-#include <string>
-#include <type_traits>
-#include <utility>
-
-/// A test program that exercises all SDL operations.
-unsigned int SDLHelpers::test_all() {
-  sdl_window win = sdl_create_window("test"s, 320u, 240u);
+uint64_t SDLHelpers::test_init_destroy() {
+  sdl_window win =
+      sdl_create_window(std::string("init-test"), UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_set_draw_color(ren, 0u, 0u, 0u);
+  sdl_destroy(ren, win);
+  return 0;
+}
+
+uint64_t SDLHelpers::test_drawing() {
+  sdl_window win =
+      sdl_create_window(std::string("draw-test"), UINT64_C(200), UINT64_C(200));
+  sdl_renderer ren = sdl_create_renderer(win);
+  sdl_set_draw_color(ren, UINT64_C(255), UINT64_C(255), UINT64_C(255));
   sdl_clear(ren);
-  sdl_set_draw_color(ren, 255u, 0u, 0u);
-  sdl_fill_rect(ren, 10u, 10u, 50u, 50u);
-  sdl_set_draw_color(ren, 0u, 255u, 0u);
-  sdl_draw_point(ren, 100u, 100u);
-  sdl_present(ren);
-  auto _x6 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  std::pair<unsigned int, unsigned int> _x7 = sdl_get_mouse_position();
-  unsigned int t1 = sdl_get_ticks();
-  sdl_delay(10u);
-  unsigned int t2 = sdl_get_ticks();
-  sdl_destroy(ren, win);
-  return (((t2 - t1) > t2 ? 0 : (t2 - t1)));
-}
-
-/// A simpler test that only does init and teardown.
-unsigned int SDLHelpers::test_init_destroy() {
-  sdl_window win = sdl_create_window("init-test"s, 100u, 100u);
-  sdl_renderer ren = sdl_create_renderer(win);
-  sdl_destroy(ren, win);
-  return 0u;
-}
-
-/// Test that exercises multiple draw colors and rects.
-unsigned int SDLHelpers::test_drawing() {
-  sdl_window win = sdl_create_window("draw-test"s, 200u, 200u);
-  sdl_renderer ren = sdl_create_renderer(win);
-  sdl_set_draw_color(ren, 255u, 255u, 255u);
-  sdl_clear(ren);
-  sdl_set_draw_color(ren, 255u, 0u, 0u);
-  sdl_fill_rect(ren, 0u, 0u, 100u, 100u);
-  sdl_set_draw_color(ren, 0u, 255u, 0u);
-  sdl_fill_rect(ren, 100u, 0u, 100u, 100u);
-  sdl_set_draw_color(ren, 0u, 0u, 255u);
-  sdl_fill_rect(ren, 0u, 100u, 100u, 100u);
-  sdl_set_draw_color(ren, 255u, 255u, 0u);
-  sdl_fill_rect(ren, 100u, 100u, 100u, 100u);
-  sdl_set_draw_color(ren, 128u, 128u, 128u);
-  sdl_draw_point(ren, 50u, 50u);
-  sdl_draw_point(ren, 150u, 150u);
+  sdl_set_draw_color(ren, UINT64_C(255), UINT64_C(0), UINT64_C(0));
+  sdl_fill_rect(ren, UINT64_C(0), UINT64_C(0), UINT64_C(100), UINT64_C(100));
+  sdl_set_draw_color(ren, UINT64_C(0), UINT64_C(255), UINT64_C(0));
+  sdl_fill_rect(ren, UINT64_C(100), UINT64_C(0), UINT64_C(100), UINT64_C(100));
+  sdl_set_draw_color(ren, UINT64_C(0), UINT64_C(0), UINT64_C(255));
+  sdl_fill_rect(ren, UINT64_C(0), UINT64_C(100), UINT64_C(100), UINT64_C(100));
+  sdl_set_draw_color(ren, UINT64_C(255), UINT64_C(255), UINT64_C(0));
+  sdl_fill_rect(ren, UINT64_C(100), UINT64_C(100), UINT64_C(100),
+                UINT64_C(100));
+  sdl_set_draw_color(ren, UINT64_C(128), UINT64_C(128), UINT64_C(128));
+  sdl_draw_point(ren, UINT64_C(50), UINT64_C(50));
+  sdl_draw_point(ren, UINT64_C(150), UINT64_C(150));
   sdl_present(ren);
   sdl_destroy(ren, win);
-  return 0u;
+  return 0;
 }
 
-/// Test timing operations.
-unsigned int SDLHelpers::test_timing() {
-  sdl_window win = sdl_create_window("timing-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_timing() {
+  sdl_window win = sdl_create_window(std::string("timing-test"), UINT64_C(100),
+                                     UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  unsigned int t1 = sdl_get_ticks();
-  sdl_delay(50u);
-  unsigned int t2 = sdl_get_ticks();
+  uint64_t t1 = sdl_get_ticks();
+  sdl_delay(UINT64_C(50));
+  uint64_t t2 = sdl_get_ticks();
   sdl_destroy(ren, win);
-  return (((t2 - t1) > t2 ? 0 : (t2 - t1)));
+  return crane::saturating_sub(t2, t1);
 }
 
-unsigned int SDLHelpers::test_load_texture() {
-  sdl_window win = sdl_create_window("tex-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_load_texture() {
+  sdl_window win =
+      sdl_create_window(std::string("tex-test"), UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_texture tex = sdl_load_texture(ren, "nonexistent_file.png"s);
+  sdl_texture _x = sdl_load_texture(ren, std::string("nonexistent_file.png"));
   sdl_destroy(ren, win);
-  return tex == nullptr ? 0u : 1u;
+  return 0;
 }
 
-unsigned int SDLHelpers::test_play_sound_empty() {
-  sdl_window win = sdl_create_window("snd-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_play_sound_empty() {
+  sdl_window win =
+      sdl_create_window(std::string("snd-test"), UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_play_sound(""s);
+  sdl_play_sound(std::string(""));
   sdl_destroy(ren, win);
-  return 0u;
+  return 0;
 }
 
-unsigned int SDLHelpers::test_render_texture_rotated_fixture() {
-  sdl_window win = sdl_create_window("rot-tex-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_render_texture_rotated_fixture() {
+  sdl_window win = sdl_create_window(std::string("rot-tex-test"), UINT64_C(100),
+                                     UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_texture tex = sdl_load_texture(ren, "fixture.bmp"s);
-  sdl_render_texture_rotated(ren, tex, 50u, 50u, 16u, 16u, 45u, true);
+  sdl_texture tex = sdl_load_texture(ren, fixture_texture);
+  sdl_render_texture_rotated(ren, tex, UINT64_C(50), UINT64_C(50), UINT64_C(16),
+                             UINT64_C(16), UINT64_C(45), true);
   sdl_present(ren);
-  if (tex != nullptr) {
-    SDL_DestroyTexture(tex);
-  }
   sdl_destroy(ren, win);
-  return 0u;
+  return 0;
 }
 
-unsigned int SDLHelpers::test_play_sound_fixture() {
-  sdl_window win = sdl_create_window("snd-fixture-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_play_sound_fixture() {
+  sdl_window win = sdl_create_window(std::string("snd-fixture-test"),
+                                     UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  sdl_play_sound("fixture.wav"s);
-  sdl_delay(10u);
+  sdl_play_sound(fixture_sound);
+  sdl_delay(UINT64_C(10));
   sdl_destroy(ren, win);
-  return 0u;
+  return 0;
 }
 
-unsigned int SDLHelpers::test_poll_event_key_a() {
-  sdl_window win = sdl_create_window("poll-key-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_poll_event_key_a() {
+  sdl_window win = sdl_create_window(std::string("poll-key-test"),
+                                     UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  const unsigned int kind = sdl_poll_event_kind();
-  const unsigned int keycode = sdl_last_key_code();
+  Sdl_event ev = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
   sdl_destroy(ren, win);
-  return (kind == 2u && keycode == static_cast<unsigned int>(SDLK_a)) ? 1u
-                                                                       : 0u;
+  return [&]() {
+    if (std::holds_alternative<Sdl_event::EventKeyDown>(ev.v())) {
+      const auto &[s] = std::get<Sdl_event::EventKeyDown>(ev.v());
+      if (std::holds_alternative<Sdl_key::KeyA>(s.v())) {
+        return UINT64_C(1);
+      } else {
+        return UINT64_C(0);
+      }
+    } else {
+      return UINT64_C(0);
+    }
+  }();
 }
 
-unsigned int SDLHelpers::test_get_mouse_position_now() {
-  sdl_window win = sdl_create_window("mouse-pos-test"s, 100u, 100u);
+uint64_t SDLHelpers::test_get_mouse_position_now() {
+  sdl_window win = sdl_create_window(std::string("mouse-pos-test"),
+                                     UINT64_C(100), UINT64_C(100));
   sdl_renderer ren = sdl_create_renderer(win);
-  const unsigned int x = sdl_last_mouse_x();
-  const unsigned int y = sdl_last_mouse_y();
+  std::pair<uint64_t, uint64_t> pos = sdl_get_mouse_position();
   sdl_destroy(ren, win);
-  return (x + 1000u * y + 1u);
-}
-
-/// Test event polling (non-blocking, just verifies it doesn't crash).
-unsigned int SDLHelpers::test_events() {
-  sdl_window win = sdl_create_window("event-test"s, 100u, 100u);
-  sdl_renderer ren = sdl_create_renderer(win);
-  auto _x = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  auto _x0 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  auto _x1 = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  std::pair<unsigned int, unsigned int> pos = sdl_get_mouse_position();
-  sdl_destroy(ren, win);
-  return (pos.first + pos.second);
+  const auto &[x, y] = pos;
+  return x + 1000 * y + 1;
 }

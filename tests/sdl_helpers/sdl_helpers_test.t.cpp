@@ -357,11 +357,9 @@ void test_c_poll_event_template_keydown() {
   push_event(ev);
 
   auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  ASSERT(result != nullptr);
-  ASSERT(std::holds_alternative<Sdl_event::EventKeyDown>(result->v()));
-  auto &kd = std::get<Sdl_event::EventKeyDown>(result->v());
-  ASSERT(kd.d_a0 != nullptr);
-  ASSERT(std::holds_alternative<Sdl_key::KeyEscape>(kd.d_a0->v()));
+  ASSERT(std::holds_alternative<Sdl_event::EventKeyDown>(result.v()));
+  auto &kd = std::get<Sdl_event::EventKeyDown>(result.v());
+  ASSERT(std::holds_alternative<Sdl_key::KeyEscape>(kd.a0.v()));
 
   sdl_destroy(ren, win);
   std::cout << "PASSED" << std::endl;
@@ -380,11 +378,9 @@ void test_c_poll_event_template_keyup() {
   push_event(ev);
 
   auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  ASSERT(result != nullptr);
-  ASSERT(std::holds_alternative<Sdl_event::EventKeyUp>(result->v()));
-  auto &ku = std::get<Sdl_event::EventKeyUp>(result->v());
-  ASSERT(ku.d_a0 != nullptr);
-  ASSERT(std::holds_alternative<Sdl_key::KeyZ>(ku.d_a0->v()));
+  ASSERT(std::holds_alternative<Sdl_event::EventKeyUp>(result.v()));
+  auto &ku = std::get<Sdl_event::EventKeyUp>(result.v());
+  ASSERT(std::holds_alternative<Sdl_key::KeyZ>(ku.a0.v()));
 
   sdl_destroy(ren, win);
   std::cout << "PASSED" << std::endl;
@@ -405,11 +401,9 @@ void test_c_poll_event_template_mouse_button() {
   push_event(ev);
 
   auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  ASSERT(result != nullptr);
-  ASSERT(std::holds_alternative<Sdl_event::EventMouseButtonDown>(result->v()));
-  auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(result->v());
-  ASSERT(mbd.d_a0 != nullptr);
-  ASSERT(std::holds_alternative<Sdl_mouse_button::MouseMiddle>(mbd.d_a0->v()));
+  ASSERT(std::holds_alternative<Sdl_event::EventMouseButtonDown>(result.v()));
+  auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(result.v());
+  ASSERT(std::holds_alternative<Sdl_mouse_button::MouseMiddle>(mbd.a0.v()));
 
   sdl_destroy(ren, win);
   std::cout << "PASSED" << std::endl;
@@ -427,8 +421,7 @@ void test_c_poll_event_template_quit() {
   push_event(ev);
 
   auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  ASSERT(result != nullptr);
-  ASSERT(std::holds_alternative<Sdl_event::EventQuit>(result->v()));
+  ASSERT(std::holds_alternative<Sdl_event::EventQuit>(result.v()));
 
   sdl_destroy(ren, win);
   std::cout << "PASSED" << std::endl;
@@ -442,8 +435,7 @@ void test_c_poll_event_template_none() {
   drain_events();
 
   auto result = sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>();
-  ASSERT(result != nullptr);
-  ASSERT(std::holds_alternative<Sdl_event::EventNone>(result->v()));
+  ASSERT(std::holds_alternative<Sdl_event::EventNone>(result.v()));
 
   sdl_destroy(ren, win);
   std::cout << "PASSED" << std::endl;

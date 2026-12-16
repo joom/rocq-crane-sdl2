@@ -9,7 +9,7 @@ bug-reports: "https://github.com/joom/rocq-crane-sdl2/issues"
 depends: [
   "ocaml"
   "dune" {>= "3.17"}
-  "coq" {>= "9.0.0"}
+  "coq" {>= "9.3"}
   "rocq-runtime"
   "rocq-crane" {= "dev"}
 ]

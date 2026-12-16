@@ -13,8 +13,9 @@ check-crane:
 check: check-crane
 	dune build -p rocq-crane-sdl2
 
+# Uncached: a .vo restored from dune's cache would not extract its C++.
 test: check-crane
-	dune build @tests/decode/runtest @tests/sdl_helpers/runtest
+	DUNE_CACHE=disabled dune build @tests/decode/runtest @tests/sdl_helpers/runtest
 
 clean:
 	dune clean

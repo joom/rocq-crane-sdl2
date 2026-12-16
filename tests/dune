@@ -5,7 +5,7 @@
  (synopsis "Tests for rocq-crane-sdl2")
  (modules :standard)
  (theories Stdlib Crane ITree ExtLib Paco CraneSDL2)
- (flags (:standard -output-directory %{project_root}/tests)))
+ (flags (:standard -output-directory %{project_root}/.extracted/tests)))
 
 (rule
  (alias runtest)
@@ -16,8 +16,16 @@
 
 (subdir decode
  (rule
+  (alias extracted)
+  (mode promote)
+  (targets decode.cpp decode.h)
+  (deps Decode.vo %{project_root}/scripts/collect-extracted.sh)
+  (action
+   (run %{project_root}/scripts/collect-extracted.sh %{project_root} decode.cpp decode.h)))
+ (rule
   (targets decode.t.exe)
-  (deps Decode.vo decode.t.cpp (source_tree .))
+  (deps decode.t.cpp decode.cpp decode.h
+   (source_tree %{project_root}/src) %{project_root}/scripts/compile-std.sh)
   (action
    (run %{project_root}/scripts/compile-std.sh %{project_root} decode.t.exe decode.cpp decode.t.cpp)))
  (rule
@@ -29,11 +37,19 @@
 
 (subdir sdl_helpers
  (rule
+  (alias extracted)
+  (mode promote)
+  (targets sdl_helpers_test.cpp sdl_helpers_test.h)
+  (deps SDLHelpers.vo %{project_root}/scripts/collect-extracted.sh)
+  (action
+   (run %{project_root}/scripts/collect-extracted.sh %{project_root} sdl_helpers_test.cpp sdl_helpers_test.h)))
+ (rule
   (targets sdl_helpers_test.t.exe)
-  (deps SDLHelpers.vo sdl_helpers_test.t.cpp (source_tree .))
+  (deps sdl_helpers_test.t.cpp sdl_helpers_test.cpp sdl_helpers_test.h
+   (source_tree %{project_root}/src) %{project_root}/scripts/compile-sdl.sh)
   (action
    (run %{project_root}/scripts/compile-sdl.sh %{project_root} sdl_helpers_test.t.exe sdl_helpers_test.cpp sdl_helpers_test.t.cpp)))
  (rule
   (alias runtest)
-  (deps sdl_helpers_test.t.exe)
+  (deps sdl_helpers_test.t.exe (glob_files fixture.*))
   (action (run ./sdl_helpers_test.t.exe))))

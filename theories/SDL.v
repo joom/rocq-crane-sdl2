@@ -5,72 +5,70 @@
 
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std Monads.ITree.
+From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From CraneSDL2 Require Export SDLDefs.
+From Corelib Require PrimString.
+Import PrimString.PStringNotations.
+From Stdlib Require List.
+Import List.ListNotations Crane.Cpp.
+Local Open Scope pstring_scope.
 
-(** Extract the opaque SDL window handle to the helper typedef. *)
-Crane Extract Inlined Constant sdl_window => "sdl_window" From "sdl_helpers.h".
+(** An SDL handle: a raw pointer, named by a typedef in [sdl_helpers.h]. *)
+Local Definition sdl_handle {T : Type} (cpp : PrimString.string) : TypeMapping T :=
+  value_type ["sdl_helpers.h"] (Name cpp) BitCopy.
 
-(** Extract the opaque SDL renderer handle to the helper typedef. *)
-Crane Extract Inlined Constant sdl_renderer => "sdl_renderer" From "sdl_helpers.h".
+(** The opaque SDL window handle is the helper typedef. *)
+#[export] Instance sdl_window_mapping : TypeMapping sdl_window := sdl_handle "sdl_window".
 
-(** Extract the opaque SDL texture handle to the helper typedef. *)
-Crane Extract Inlined Constant sdl_texture => "sdl_texture" From "sdl_helpers.h".
+(** The opaque SDL renderer handle is the helper typedef. *)
+#[export] Instance sdl_renderer_mapping : TypeMapping sdl_renderer := sdl_handle "sdl_renderer".
 
-(** Extract SDL effects to the corresponding helper calls. *)
-Crane Extract Inductive sdlE => ""
-  [ "sdl_create_window(%a0, %a1, %a2)"
-    "sdl_create_renderer(%a0)"
-    "sdl_destroy(%a0, %a1)"
-    "sdl_set_draw_color(%a0, %a1, %a2, %a3)"
-    "sdl_clear(%a0)"
-    "sdl_present(%a0)"
-    "sdl_fill_rect(%a0, %a1, %a2, %a3, %a4)"
-    "sdl_draw_point(%a0, %a1, %a2)"
-    "sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>()"
-    "sdl_get_mouse_position()"
-    "sdl_get_ticks()"
-    "sdl_delay(%a0)"
-    "sdl_drain_events<Sdl_key, Sdl_mouse_button, Sdl_event, List>(%a0)"
-    "sdl_load_texture(%a0, %a1)"
-    "sdl_play_sound(%a0)"
-    "sdl_render_texture_rotated(%a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)" ]
-  From "sdl_helpers.h".
+(** The opaque SDL texture handle is the helper typedef. *)
+#[export] Instance sdl_texture_mapping : TypeMapping sdl_texture := sdl_handle "sdl_texture".
 
-(** Extract the SDL smart constructors directly to helper calls. *)
-Crane Extract Inlined Constant sdl_create_window =>
-  "sdl_create_window(%a0, %a1, %a2)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_create_renderer =>
-  "sdl_create_renderer(%a0)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_destroy =>
-  "sdl_destroy(%a0, %a1)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_set_draw_color =>
-  "sdl_set_draw_color(%a0, %a1, %a2, %a3)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_clear =>
-  "sdl_clear(%a0)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_present =>
-  "sdl_present(%a0)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_fill_rect =>
-  "sdl_fill_rect(%a0, %a1, %a2, %a3, %a4)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_draw_point =>
-  "sdl_draw_point(%a0, %a1, %a2)" From "sdl_helpers.h".
+(** An SDL operation: a call of the helper [callee], at the C++ types
+    [types], on the arguments named in [args]. *)
+Local Definition sdl_call {d : Declaration} (callee : PrimString.string)
+  (types : list TypeExpr) (args : list PrimString.string) : OperationMapping d :=
+  effect_cpp ["sdl_helpers.h"] args (Structured (Call callee types (List.map Arg args))).
 
-(** Extract the typed event poll smart constructor through the SDL helper decoder. *)
-Crane Extract Inlined Constant sdl_poll_event =>
-  "sdl_poll_event<Sdl_key, Sdl_mouse_button, Sdl_event>()" From "sdl_helpers.h".
+(** The generated event types, which the event decoders in [sdl_helpers.h]
+    take as template arguments, by the names Crane gives them. *)
+Local Definition event_types : list TypeExpr :=
+  [Name "Sdl_key"; Name "Sdl_mouse_button"; Name "Sdl_event"].
 
-Crane Extract Inlined Constant sdl_get_mouse_position =>
-  "sdl_get_mouse_position()" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_get_ticks =>
-  "sdl_get_ticks()" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_delay =>
-  "sdl_delay(%a0)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_drain_events =>
-  "sdl_drain_events<Sdl_key, Sdl_mouse_button, Sdl_event, List>(%a0)"
-  From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_load_texture =>
-  "sdl_load_texture(%a0, %a1)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_play_sound =>
-  "sdl_play_sound(%a0)" From "sdl_helpers.h".
-Crane Extract Inlined Constant sdl_render_texture_rotated =>
-  "sdl_render_texture_rotated(%a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7)"
-  From "sdl_helpers.h".
+#[export] Instance sdl_create_window_mapping : OperationMapping (Ref (@sdl_create_window)) :=
+  sdl_call "sdl_create_window" [] ["title"; "w"; "h"].
+#[export] Instance sdl_create_renderer_mapping : OperationMapping (Ref (@sdl_create_renderer)) :=
+  sdl_call "sdl_create_renderer" [] ["win"].
+#[export] Instance sdl_destroy_mapping : OperationMapping (Ref (@sdl_destroy)) :=
+  sdl_call "sdl_destroy" [] ["ren"; "win"].
+#[export] Instance sdl_set_draw_color_mapping : OperationMapping (Ref (@sdl_set_draw_color)) :=
+  sdl_call "sdl_set_draw_color" [] ["ren"; "r"; "g"; "b"].
+#[export] Instance sdl_clear_mapping : OperationMapping (Ref (@sdl_clear)) :=
+  sdl_call "sdl_clear" [] ["ren"].
+#[export] Instance sdl_present_mapping : OperationMapping (Ref (@sdl_present)) :=
+  sdl_call "sdl_present" [] ["ren"].
+#[export] Instance sdl_fill_rect_mapping : OperationMapping (Ref (@sdl_fill_rect)) :=
+  sdl_call "sdl_fill_rect" [] ["ren"; "x"; "y"; "w"; "h"].
+#[export] Instance sdl_draw_point_mapping : OperationMapping (Ref (@sdl_draw_point)) :=
+  sdl_call "sdl_draw_point" [] ["ren"; "x"; "y"].
+#[export] Instance sdl_poll_event_mapping : OperationMapping (Ref sdl_poll_event) :=
+  sdl_call "sdl_poll_event" event_types [].
+#[export] Instance sdl_get_mouse_position_mapping : OperationMapping (Ref sdl_get_mouse_position) :=
+  sdl_call "sdl_get_mouse_position" [] [].
+#[export] Instance sdl_get_ticks_mapping : OperationMapping (Ref (@sdl_get_ticks)) :=
+  sdl_call "sdl_get_ticks" [] [].
+#[export] Instance sdl_delay_mapping : OperationMapping (Ref (@sdl_delay)) :=
+  sdl_call "sdl_delay" [] ["ms"].
+(** The drained events are returned as the list type Crane generates. *)
+#[export] Instance sdl_drain_events_mapping : OperationMapping (Ref (@sdl_drain_events)) :=
+  sdl_call "sdl_drain_events" (event_types ++ [ResultType])%list ["filter"].
+#[export] Instance sdl_load_texture_mapping : OperationMapping (Ref (@sdl_load_texture)) :=
+  sdl_call "sdl_load_texture" [] ["ren"; "path"].
+#[export] Instance sdl_play_sound_mapping : OperationMapping (Ref (@sdl_play_sound)) :=
+  sdl_call "sdl_play_sound" [] ["path"].
+#[export] Instance sdl_render_texture_rotated_mapping :
+  OperationMapping (Ref (@sdl_render_texture_rotated)) :=
+  sdl_call "sdl_render_texture_rotated" []
+    ["ren"; "tex"; "cx"; "cy"; "w"; "h"; "angle"; "flip_h"].

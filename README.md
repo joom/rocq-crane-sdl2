@@ -56,9 +56,10 @@ additional handwritten C++ that calls the helper API directly.
 
 ## Dependencies
 
-- [Rocq](https://rocq-prover.org/) >= 9.0.0
+- [Rocq](https://rocq-prover.org/) 9.3
 - [Crane](https://github.com/joom/crane) (extraction plugin), currently used
   from the local `./crane` submodule/worktree in this repository
+- Clang 22 or higher (the extracted code is C++26)
 - SDL2, SDL2_image, SDL2_mixer (C libraries, for compiling extracted code)
 
 ## Development / Testing
@@ -67,7 +68,7 @@ This repository includes a small test suite for the pure SDL decoders and the
 SDL helper integration layer.
 
 - `make check` builds the Rocq package
-- `make test` runs the test suite (`dune build @runtest`)
+- `make test` extracts the tests, updates the checked-in C++, and runs them
 
 If `crane/` is not present locally, initialize it first:
 

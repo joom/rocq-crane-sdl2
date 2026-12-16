@@ -34,18 +34,18 @@ void aSsErT(bool condition, const char *message, int line) {
 
 // Helper: check variant type through .v() accessor
 template <typename Expected>
-bool is_key(const std::shared_ptr<Sdl_key> &k) {
-  return std::holds_alternative<Expected>(k->v());
+bool is_key(const Sdl_key &k) {
+  return std::holds_alternative<Expected>(k.v());
 }
 
 template <typename Expected>
-bool is_button(const std::shared_ptr<Sdl_mouse_button> &b) {
-  return std::holds_alternative<Expected>(b->v());
+bool is_button(const Sdl_mouse_button &b) {
+  return std::holds_alternative<Expected>(b.v());
 }
 
 template <typename Expected>
-bool is_event(const std::shared_ptr<Sdl_event> &e) {
-  return std::holds_alternative<Expected>(e->v());
+bool is_event(const Sdl_event &e) {
+  return std::holds_alternative<Expected>(e.v());
 }
 
 // ============================================================================
@@ -138,11 +138,11 @@ void test_decode_key_unknown() {
 
   auto k = Decode::test_decode_key(999);
   ASSERT(is_key<Sdl_key::KeyOther>(k));
-  ASSERT(std::get<Sdl_key::KeyOther>(k->v()).d_a0 == 999);
+  ASSERT(std::get<Sdl_key::KeyOther>(k.v()).a0 == 999);
 
   auto k2 = Decode::test_decode_key(0);
   ASSERT(is_key<Sdl_key::KeyOther>(k2));
-  ASSERT(std::get<Sdl_key::KeyOther>(k2->v()).d_a0 == 0);
+  ASSERT(std::get<Sdl_key::KeyOther>(k2.v()).a0 == 0);
 
   std::cout << "PASSED" << std::endl;
 }
@@ -160,17 +160,17 @@ void test_decode_mouse_button() {
   {
     auto b = Decode::test_decode_button(6);
     ASSERT(is_button<Sdl_mouse_button::MouseOther>(b));
-    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b->v()).d_a0 == 6);
+    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b.v()).a0 == 6);
   }
   {
     auto b = Decode::test_decode_button(0);
     ASSERT(is_button<Sdl_mouse_button::MouseOther>(b));
-    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b->v()).d_a0 == 0);
+    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b.v()).a0 == 0);
   }
   {
     auto b = Decode::test_decode_button(99);
     ASSERT(is_button<Sdl_mouse_button::MouseOther>(b));
-    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b->v()).d_a0 == 99);
+    ASSERT(std::get<Sdl_mouse_button::MouseOther>(b.v()).a0 == 99);
   }
 
   std::cout << "PASSED" << std::endl;
@@ -189,65 +189,65 @@ void test_decode_event() {
   {
     auto ev = Decode::test_decode_event(2, 32, 0, 0, 0); // keycode=32 -> Space
     ASSERT(is_event<Sdl_event::EventKeyDown>(ev));
-    auto &kd = std::get<Sdl_event::EventKeyDown>(ev->v());
-    ASSERT(is_key<Sdl_key::KeySpace>(kd.d_a0));
+    auto &kd = std::get<Sdl_event::EventKeyDown>(ev.v());
+    ASSERT(is_key<Sdl_key::KeySpace>(kd.a0));
   }
 
   // kind=2 with an unknown keycode preserves the payload in KeyOther
   {
     auto ev = Decode::test_decode_event(2, 999, 0, 0, 0);
     ASSERT(is_event<Sdl_event::EventKeyDown>(ev));
-    auto &kd = std::get<Sdl_event::EventKeyDown>(ev->v());
-    ASSERT(is_key<Sdl_key::KeyOther>(kd.d_a0));
-    ASSERT(std::get<Sdl_key::KeyOther>(kd.d_a0->v()).d_a0 == 999);
+    auto &kd = std::get<Sdl_event::EventKeyDown>(ev.v());
+    ASSERT(is_key<Sdl_key::KeyOther>(kd.a0));
+    ASSERT(std::get<Sdl_key::KeyOther>(kd.a0.v()).a0 == 999);
   }
 
   // kind=3 -> EventKeyUp
   {
     auto ev = Decode::test_decode_event(3, 27, 0, 0, 0); // keycode=27 -> Escape
     ASSERT(is_event<Sdl_event::EventKeyUp>(ev));
-    auto &ku = std::get<Sdl_event::EventKeyUp>(ev->v());
-    ASSERT(is_key<Sdl_key::KeyEscape>(ku.d_a0));
+    auto &ku = std::get<Sdl_event::EventKeyUp>(ev.v());
+    ASSERT(is_key<Sdl_key::KeyEscape>(ku.a0));
   }
 
   // kind=4 -> EventMouseMotion with position
   {
     auto ev = Decode::test_decode_event(4, 0, 0, 100, 200);
     ASSERT(is_event<Sdl_event::EventMouseMotion>(ev));
-    auto &mm = std::get<Sdl_event::EventMouseMotion>(ev->v());
-    ASSERT(mm.d_a0.first == 100);
-    ASSERT(mm.d_a0.second == 200);
+    auto &mm = std::get<Sdl_event::EventMouseMotion>(ev.v());
+    ASSERT(mm.a0.first == 100);
+    ASSERT(mm.a0.second == 200);
   }
 
   // kind=5 -> EventMouseButtonDown with button and position
   {
     auto ev = Decode::test_decode_event(5, 0, 1, 50, 75); // button=1 -> Left
     ASSERT(is_event<Sdl_event::EventMouseButtonDown>(ev));
-    auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(ev->v());
-    ASSERT(is_button<Sdl_mouse_button::MouseLeft>(mbd.d_a0));
-    ASSERT(mbd.d_a1.first == 50);
-    ASSERT(mbd.d_a1.second == 75);
+    auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(ev.v());
+    ASSERT(is_button<Sdl_mouse_button::MouseLeft>(mbd.a0));
+    ASSERT(mbd.a1.first == 50);
+    ASSERT(mbd.a1.second == 75);
   }
 
   // kind=5 with an unknown button preserves the payload in MouseOther
   {
     auto ev = Decode::test_decode_event(5, 0, 42, 7, 8);
     ASSERT(is_event<Sdl_event::EventMouseButtonDown>(ev));
-    auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(ev->v());
-    ASSERT(is_button<Sdl_mouse_button::MouseOther>(mbd.d_a0));
-    ASSERT(std::get<Sdl_mouse_button::MouseOther>(mbd.d_a0->v()).d_a0 == 42);
-    ASSERT(mbd.d_a1.first == 7);
-    ASSERT(mbd.d_a1.second == 8);
+    auto &mbd = std::get<Sdl_event::EventMouseButtonDown>(ev.v());
+    ASSERT(is_button<Sdl_mouse_button::MouseOther>(mbd.a0));
+    ASSERT(std::get<Sdl_mouse_button::MouseOther>(mbd.a0.v()).a0 == 42);
+    ASSERT(mbd.a1.first == 7);
+    ASSERT(mbd.a1.second == 8);
   }
 
   // kind=6 -> EventMouseButtonUp
   {
     auto ev = Decode::test_decode_event(6, 0, 3, 10, 20); // button=3 -> Right
     ASSERT(is_event<Sdl_event::EventMouseButtonUp>(ev));
-    auto &mbu = std::get<Sdl_event::EventMouseButtonUp>(ev->v());
-    ASSERT(is_button<Sdl_mouse_button::MouseRight>(mbu.d_a0));
-    ASSERT(mbu.d_a1.first == 10);
-    ASSERT(mbu.d_a1.second == 20);
+    auto &mbu = std::get<Sdl_event::EventMouseButtonUp>(ev.v());
+    ASSERT(is_button<Sdl_mouse_button::MouseRight>(mbu.a0));
+    ASSERT(mbu.a1.first == 10);
+    ASSERT(mbu.a1.second == 20);
   }
 
   // kind=7 (unknown) -> EventNone
@@ -263,12 +263,13 @@ void test_nat_digit_list() {
   std::cout << "  nat_digit_list ... ";
 
   // Helper to convert extracted list to vector
-  auto to_vec = [](std::shared_ptr<List<unsigned int>> l) -> std::vector<unsigned int> {
-    std::vector<unsigned int> v;
-    while (std::holds_alternative<List<unsigned int>::Cons>(l->v())) {
-      auto &cons = std::get<List<unsigned int>::Cons>(l->v());
-      v.push_back(cons.d_a0);
-      l = cons.d_a1;
+  auto to_vec = [](const List<uint64_t> &list) -> std::vector<uint64_t> {
+    std::vector<uint64_t> v;
+    const List<uint64_t> *l = &list;
+    while (std::holds_alternative<List<uint64_t>::Cons>(l->v())) {
+      auto &cons = std::get<List<uint64_t>::Cons>(l->v());
+      v.push_back(cons.a);
+      l = cons.l.get();
     }
     return v;
   };

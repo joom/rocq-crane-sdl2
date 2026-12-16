@@ -18,27 +18,8 @@ shift
 SOURCES="$@"
 
 OPT_LEVEL="${CRANE_CPP_OPTIMIZATION:-O0}"
-CPP_STD="${CRANE_CPP_STD:-}"
-
-detect_cpp_std() {
-    local compiler="$1"
-    shift
-    local extra_flags=("$@")
-    local test_dir
-    local test_src
-    test_dir="$(mktemp -d "${TMPDIR:-/tmp}/cppstd.XXXXXX")"
-    test_src="$test_dir/main.cpp"
-    printf 'int main() { return 0; }\n' > "$test_src"
-    for std in c++23 c++2b c++20; do
-        if "$compiler" "${extra_flags[@]}" -std="$std" -c "$test_src" -o /dev/null >/dev/null 2>&1; then
-            rm -rf "$test_dir"
-            printf '%s\n' "$std"
-            return 0
-        fi
-    done
-    rm -rf "$test_dir"
-    return 1
-}
+# Crane's generated code and runtime headers are C++26 (Clang 22 or higher).
+CPP_STD="${CRANE_CPP_STD:-c++2c}"
 
 HB_LLVM="${HB_LLVM:-/opt/homebrew/opt/llvm}"
 
@@ -50,9 +31,6 @@ if [ -d "$HB_LLVM" ]; then
         if [ -n "$SDK" ] && [ -d "$SDK" ]; then
             SYSROOT_FLAGS=(-isysroot "$SDK")
         fi
-    fi
-    if [ -z "$CPP_STD" ]; then
-        CPP_STD="$(detect_cpp_std "$CXX" "${SYSROOT_FLAGS[@]}")"
     fi
     CXX_FLAGS=(
         -std="$CPP_STD"
@@ -73,10 +51,7 @@ if [ -d "$HB_LLVM" ]; then
         -lc++ -lc++abi
     )
 else
-    CXX="clang++"
-    if [ -z "$CPP_STD" ]; then
-        CPP_STD="$(detect_cpp_std "$CXX")"
-    fi
+    CXX="${CXX:-clang++}"
     CXX_FLAGS=(
         -std="$CPP_STD"
         -"$OPT_LEVEL"
